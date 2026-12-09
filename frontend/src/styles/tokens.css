@@ -1,0 +1,64 @@
+/*
+ * AgentHub design tokens: the single source of truth for colour, radius, shadow and motion.
+ * Colours are stored as space-separated RGB channels so Tailwind can apply opacity (e.g. bg-primary/10).
+ * Components must use the Tailwind names mapped in tailwind.config.js, never raw hex values.
+ */
+:root {
+  /* Surfaces */
+  --color-background: 248 250 252;      /* #F8FAFC  app background */
+  --color-surface: 255 255 255;         /* #FFFFFF  cards, sidebar, top bar */
+  --color-surface-muted: 241 245 249;   /* #F1F5F9  table headers, hover rows, inset areas */
+  --color-border: 226 232 240;          /* #E2E8F0  card and input borders */
+  --color-border-strong: 203 213 225;   /* #CBD5E1  hovered inputs, dividers that need weight */
+
+  /* Text */
+  --color-ink: 15 23 42;                /* #0F172A  primary text */
+  --color-ink-secondary: 100 116 139;   /* #64748B  helper text, labels in tables */
+  --color-ink-muted: 148 163 184;       /* #94A3B8  placeholders, timestamps */
+  --color-ink-inverse: 255 255 255;
+
+  /* Brand */
+  --color-primary: 99 102 241;          /* #6366F1  buttons, active states, charts */
+  --color-primary-hover: 79 70 229;     /* #4F46E5  hover and pressed */
+  --color-primary-text: 79 70 229;      /* #4F46E5  links and text on light backgrounds (AA contrast) */
+  --color-primary-soft: 238 242 255;    /* #EEF2FF  active nav pill, selected chips */
+  --color-primary-muted: 199 210 254;   /* #C7D2FE  progress tracks, focus rings */
+
+  /* Status: Published / Ready */
+  --color-success: 22 163 74;           /* #16A34A */
+  --color-success-soft: 220 252 231;    /* #DCFCE7 */
+  --color-success-text: 21 128 61;      /* #15803D */
+  /* Status: Testing / Indexing */
+  --color-warning: 217 119 6;           /* #D97706 */
+  --color-warning-soft: 254 243 199;    /* #FEF3C7 */
+  --color-warning-text: 180 83 9;       /* #B45309 */
+  /* Status: Failed / destructive */
+  --color-danger: 220 38 38;            /* #DC2626 */
+  --color-danger-hover: 185 28 28;      /* #B91C1C */
+  --color-danger-soft: 254 226 226;     /* #FEE2E2 */
+  --color-danger-text: 185 28 28;       /* #B91C1C */
+  /* Informational */
+  --color-info: 37 99 235;              /* #2563EB */
+  --color-info-soft: 219 234 254;       /* #DBEAFE */
+  --color-info-text: 29 78 216;         /* #1D4ED8 */
+  /* Status: Draft / Paused */
+  --color-neutral-soft: 241 245 249;    /* #F1F5F9 */
+  --color-neutral-text: 71 85 105;      /* #475569 */
+
+  /* Code blocks (Publish & Embed) */
+  --color-code: 15 23 42;               /* #0F172A */
+  --color-code-text: 226 232 240;       /* #E2E8F0 */
+
+  /* Shape */
+  --radius-control: 8px;                /* buttons, inputs, chips */
+  --radius-card: 12px;                  /* cards, tables, modals */
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+  --shadow-popover: 0 10px 30px -10px rgb(15 23 42 / 0.20), 0 4px 10px -4px rgb(15 23 42 / 0.08);
+  --shadow-modal: 0 24px 48px -12px rgb(15 23 42 / 0.25);
+
+  /* Layout */
+  --sidebar-width: 240px;
+  --topbar-height: 64px;
+}

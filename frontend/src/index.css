@@ -1,0 +1,36 @@
+@import "@fontsource-variable/inter";
+@import "./styles/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { @apply bg-background text-ink antialiased; font-feature-settings: "cv11", "ss01"; }
+  body { @apply bg-background font-sans text-sm text-ink; }
+  /* One visible focus style for every interactive element reached by keyboard. */
+  :focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-surface; }
+  ::selection { @apply bg-primary-muted text-ink; }
+}
+
+@layer components {
+  /* Class names kept for screens that are not redesigned yet; new code uses the components in src/components/ui. */
+  .input {
+    @apply block w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-ink shadow-sm transition-colors
+      placeholder:text-ink-muted hover:border-border-strong
+      focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15
+      disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-secondary
+      aria-[invalid=true]:border-danger;
+  }
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 py-2 text-sm font-medium transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
+      disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover; }
+  .btn-secondary { @apply btn border border-border bg-surface text-ink shadow-sm hover:bg-surface-muted; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

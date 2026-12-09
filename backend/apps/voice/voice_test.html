@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice agent test call</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#111827; --muted:#6b7280; --line:#e5e7eb; --brand:#2563eb; --brand-text:#fff; --bad:#b91c1c; --ok:#047857; --me:#e0ecff; --bot:#f1f2f4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --text:#e8eaed; --muted:#9aa0a6; --line:#2a2e36; --me:#1e3a6e; --bot:#242830; --bad:#f87171; --ok:#34d399; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:20px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
+  input[type=text], input[type=email], input[type=password], select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; } .row > * { flex:1 1 180px; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--text); font-size:14px; } .check input { width:auto; }
+  button { font:inherit; padding:9px 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--brand); color:var(--brand-text); border-color:var(--brand); }
+  button.danger { background:var(--bad); color:#fff; border-color:var(--bad); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .buttons { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  #status { font-weight:600; } #timer { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:10px; } .bar > div { height:100%; width:0; background:var(--ok); transition:width .08s; }
+  #chat { display:flex; flex-direction:column; gap:8px; margin-top:14px; max-height:380px; overflow:auto; }
+  .msg { padding:8px 12px; border-radius:12px; max-width:85%; white-space:pre-wrap; word-wrap:break-word; }
+  .msg.bot { background:var(--bot); align-self:flex-start; } .msg.me { background:var(--me); align-self:flex-end; }
+  .msg small { display:block; color:var(--muted); margin-top:2px; font-size:12px; }
+  .note { color:var(--muted); font-size:13px; margin-top:8px; } .err { color:var(--bad); font-size:14px; margin-top:8px; } .good { color:var(--ok); }
+  #typed { display:flex; gap:8px; margin-top:12px; } #typed input { flex:1; }
+  .hidden { display:none !important; }
+  pre { margin:0; font:12px/1.5 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; max-height:200px; overflow:auto; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Voice agent test call</h1>
+  <p class="sub">Talk to one of your voice agents from this browser. Use headphones so the agent does not hear itself.</p>
+
+  <section id="loginBox">
+    <h2>1. Sign in</h2>
+    <div class="row">
+      <div><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+      <div><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="buttons"><button class="primary" id="loginBtn">Sign in</button></div>
+    <div class="err" id="loginErr"></div>
+  </section>
+
+  <section id="setupBox" class="hidden">
+    <h2>2. Choose the agent</h2>
+    <div class="row">
+      <div id="orgWrap" class="hidden"><label for="org">Organization</label><select id="org"></select></div>
+      <div><label for="agent">Voice agent</label><select id="agent"></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="useMic" checked> Use my microphone (untick to type your messages)</label>
+    <label class="check"><input type="checkbox" id="ignoreHours"> Test even when the business is closed</label>
+    <div class="note" id="agentNote"></div>
+  </section>
+
+  <section id="callBox" class="hidden">
+    <h2>3. Call</h2>
+    <div class="row" style="justify-content:space-between">
+      <div><span id="status">Ready</span></div>
+      <div style="text-align:right"><span id="timer"></span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><div id="level"></div></div>
+    <div class="buttons">
+      <button class="primary" id="startBtn">Start Call</button>
+      <button class="danger" id="endBtn" disabled>Hang up</button>
+    </div>
+    <form id="typed" class="hidden"><input id="typedText" type="text" placeholder="Type what you would say" autocomplete="off" maxlength="4000"><button id="sendBtn" type="submit">Send</button></form>
+    <div id="chat" aria-live="polite"></div>
+    <div class="err" id="callErr"></div>
+    <div class="note" id="callNote"></div>
+  </section>
+
+  <section id="logBox" class="hidden"><h2>Timings</h2><pre id="log">No turns yet.</pre></section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var API = "/api/v1/";
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { token: "", org: "", orgs: [], agents: [], callId: null, limits: null, ended: true, busy: false,
+            stream: null, ctx: null, analyser: null, recorder: null, listening: false, audioEl: null,
+            limitAt: 0, tick: null, turns: 0, epoch: 0, closing: false, skipAudio: null };
+  var SPEECH_LEVEL = 0.03, END_SILENCE_MS = 1300, MAX_SEGMENT_MS = 30000, INTERRUPT_MS = 300;
+
+  function setStatus(t) { $("status").textContent = t; }
+  function show(id, on) { $(id).classList.toggle("hidden", !on); }
+  function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function bubble(who, text, meta) {
+    var d = document.createElement("div"); d.className = "msg " + who; d.textContent = text;
+    if (meta) { var s = document.createElement("small"); s.textContent = meta; d.appendChild(s); }
+    $("chat").appendChild(d); $("chat").scrollTop = $("chat").scrollHeight;
+  }
+  function problem(t) { $("callErr").textContent = t || ""; }
+
+  // ---------------------------------------------------------------- API
+  function api(path, opts) {
+    opts = opts || {}; var headers = opts.headers || {};
+    if (S.token) headers["Authorization"] = "Bearer " + S.token;
+    if (S.org) headers["X-Organization"] = S.org;
+    var init = { method: opts.method || "GET", headers: headers };
+    if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opts.json); }
+    if (opts.form) init.body = opts.form;
+    return fetch(API + path, init).then(function (r) {
+      return r.text().then(function (txt) {
+        var data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var msg = (data && (data.detail || firstError(data))) || ("Request failed (" + r.status + ")");
+          var err = new Error(msg); err.status = r.status; throw err;
+        }
+        return data;
+      });
+    });
+  }
+  function firstError(d) {
+    var k = Object.keys(d)[0]; if (!k) return "";
+    var v = d[k]; return k + ": " + (Array.isArray(v) ? v[0] : v);
+  }
+
+  // ---------------------------------------------------------------- sign in and agent list
+  $("loginBtn").onclick = function () {
+    $("loginErr").textContent = "";
+    api("auth/login/", { method: "POST", json: { email: $("email").value.trim(), password: $("password").value } })
+      .then(function (d) {
+        S.token = d.tokens.access; S.orgs = d.organizations || [];
+        var sel = $("org"); clearEl(sel);
+        S.orgs.forEach(function (m) { var o = document.createElement("option"); o.value = m.organization.id; o.textContent = m.organization.name + " (" + m.role + ")"; sel.appendChild(o); });
+        S.org = S.orgs.length ? S.orgs[0].organization.id : "";
+        show("orgWrap", S.orgs.length > 1);
+        show("loginBox", false); show("setupBox", true); show("callBox", true); show("logBox", true);
+        return loadAgents();
+      })
+      .catch(function (e) { $("loginErr").textContent = e.message; });
+  };
+  $("org").onchange = function () { S.org = $("org").value; loadAgents(); };
+  $("password").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginBtn").click(); });
+
+  function loadAgents() {
+    var sel = $("agent"); clearEl(sel); $("agentNote").textContent = "Loading agents...";
+    return Promise.all([api("agents/?agent_type=voice"), api("agents/?agent_type=conversational")]).then(function (res) {
+      S.agents = res[0].results.concat(res[1].results);
+      S.agents.forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = a.name + " - " + a.status; sel.appendChild(o); });
+      $("agentNote").textContent = S.agents.length ? "" : "You have no voice or conversational agents yet. Create one first.";
+      $("startBtn").disabled = !S.agents.length;
+    }).catch(function (e) { $("agentNote").textContent = e.message; });
+  }
+
+  // ---------------------------------------------------------------- microphone
+  function openMic() {
+    if (S.stream) return Promise.resolve(true);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      $("callNote").textContent = "This browser cannot record audio, so type your messages instead.";
+      return Promise.resolve(false);
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
+      S.stream = stream;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      S.ctx = new AC(); S.analyser = S.ctx.createAnalyser(); S.analyser.fftSize = 1024;
+      S.ctx.createMediaStreamSource(stream).connect(S.analyser);
+      return true;
+    }).catch(function () {
+      $("callNote").textContent = "The microphone is blocked or missing. Allow it in the browser address bar, or type your messages instead.";
+      return false;
+    });
+  }
+  function closeMic() {
+    if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (S.ctx) { try { S.ctx.close(); } catch (e) {} }
+    S.stream = S.ctx = S.analyser = null; $("level").style.width = "0";
+  }
+  var buf = null;
+  function micLevel() {
+    if (!S.analyser) return 0;
+    buf = buf || new Float32Array(S.analyser.fftSize);
+    S.analyser.getFloatTimeDomainData(buf);
+    var sum = 0; for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    var rms = Math.sqrt(sum / buf.length); $("level").style.width = Math.min(100, rms * 600) + "%";
+    return rms;
+  }
+  function pickMime() {
+    var list = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+    for (var i = 0; i < list.length; i++) if (MediaRecorder.isTypeSupported(list[i])) return list[i];
+    return "";
+  }
+
+  // Record one turn: wait for speech, stop after a pause, and send. No speech within the silence timeout sends an empty turn.
+  function listen() {
+    if (S.ended || S.busy || S.closing || S.listening || !$("useMic").checked || !S.stream) return;
+    S.listening = true; setStatus("Listening...");
+    var chunks = [], heard = false, lastVoice = 0, began = Date.now(), mime = pickMime();
+    var rec = new MediaRecorder(S.stream, mime ? { mimeType: mime } : {});
+    S.recorder = rec;
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    var cancelled = false;
+    rec.onstop = function () {
+      clearInterval(timer); S.listening = false; S.recorder = null;
+      if (cancelled || S.ended) return;
+      if (!heard) return sendTurn({});
+      var type = (rec.mimeType || mime || "audio/webm").split(";")[0];
+      var blob = new Blob(chunks, { type: type });
+      var ext = type.indexOf("mp4") >= 0 ? "m4a" : type.indexOf("ogg") >= 0 ? "ogg" : "webm";
+      sendTurn({ audio: new File([blob], "turn." + ext, { type: type }) });
+    };
+    rec.start(250);
+    var silence = ((S.limits && S.limits.silence_timeout_seconds) || 10) * 1000;
+    var timer = setInterval(function () {
+      var now = Date.now(), level = micLevel();
+      if (level > SPEECH_LEVEL) { heard = true; lastVoice = now; }
+      var stop = (heard && now - lastVoice > END_SILENCE_MS) || (!heard && now - began > silence) || now - began > MAX_SEGMENT_MS;
+      if (stop && rec.state === "recording") rec.stop();
+    }, 80);
+    S.cancelListen = function () { cancelled = true; if (rec.state === "recording") rec.stop(); };
+  }
+  function stopListening() { if (S.listening && S.cancelListen) S.cancelListen(); }
+
+  // ---------------------------------------------------------------- the call
+  function playReply(res) {
+    return new Promise(function (resolve) {
+      if (!res.audio) return resolve();
+      var bytes = Uint8Array.from(atob(res.audio.base64), function (c) { return c.charCodeAt(0); });
+      var url = URL.createObjectURL(new Blob([bytes], { type: res.audio.content_type }));
+      var a = new Audio(url); S.audioEl = a; setStatus("Agent speaking...");
+      var watch = null, over = 0;
+      function done() { clearInterval(watch); URL.revokeObjectURL(url); S.audioEl = null; S.skipAudio = null; try { a.pause(); } catch (e) {} resolve(); }
+      S.skipAudio = done;
+      a.onended = done; a.onerror = done;
+      if (res.limits && res.limits.allow_interruptions && !res.ended && $("useMic").checked && S.analyser) {
+        watch = setInterval(function () {   // the caller starts talking over the agent
+          over = micLevel() > SPEECH_LEVEL * 1.5 ? over + 80 : 0;
+          if (over >= INTERRUPT_MS) done();
+        }, 80);
+      }
+      a.play().catch(function () { $("callNote").textContent = "The browser blocked playback. Click anywhere on the page, then start the call again."; done(); });
+    });
+  }
+  function describe(res) {
+    var t = res.timings || {}, parts = [];
+    ["stt_ms", "ai_ms", "tts_ms"].forEach(function (k) { if (t[k] !== undefined) parts.push(k.replace("_ms", "").toUpperCase() + " " + t[k] + " ms"); });
+    return parts.join(" | ");
+  }
+  function handle(res, userText) {
+    S.limits = res.limits; S.limitAt = Date.now();
+    if (userText) bubble("me", userText);
+    bubble("bot", res.text, describe(res) + (res.fallback ? (describe(res) ? " | " : "") + "fallback line" : ""));
+    problem(res.error);
+    S.turns++;
+    $("log").textContent = (S.turns === 1 ? "" : $("log").textContent + "\n") + "Turn " + S.turns + ": " + (describe(res) || "-") +
+      (res.audio ? " | voice " + res.audio.latency_ms + " ms" : " | no audio");
+    S.busy = false;                    // the request is finished; the caller may type or speak while the agent is still talking
+    if (res.ended) S.closing = true;
+    var epoch = S.epoch;
+    return playReply(res).then(function () {
+      if (res.ended) return finish(res);
+      if (epoch !== S.epoch || S.busy) return;   // the caller already moved on (typed, or hung up)
+      setStatus("Your turn"); listen();
+    });
+  }
+  function finish(res) {
+    S.ended = true; S.busy = false; S.closing = false; stopListening(); closeMic(); clearInterval(S.tick);
+    var why = { outside_hours: "the business is closed", no_response: "nobody spoke", time_limit: "the time limit was reached",
+                transferred: "transferred to a person", handoff: "handed to a person", error: "too many errors", too_long: "the conversation got too long",
+                completed: "hung up", abandoned: "the call was abandoned" }[res.outcome] || res.outcome || "ended";
+    setStatus("Call ended - " + why);
+    if (res.transfer_phone) $("callNote").textContent = "Transfer number: " + res.transfer_phone;
+    $("startBtn").disabled = false; $("endBtn").disabled = true; show("typed", false);
+  }
+  function sendTurn(body) {
+    if (S.ended || S.busy || S.closing) return;
+    S.busy = true; S.epoch++; setStatus("Thinking..."); problem("");
+    var form = new FormData();
+    if (body.audio) form.append("audio", body.audio, body.audio.name);
+    if (body.text) form.append("text", body.text);
+    api("calls/" + S.callId + "/turn/", { method: "POST", form: form })
+      .then(function (res) { return handle(res, res.user_text); })
+      .catch(function (e) {
+        S.busy = false;
+        if (e.status === 409 || e.status === 404) { finish({ outcome: "ended" }); problem(e.message); return; }
+        problem(e.message); setStatus("Your turn"); if (e.status !== 429) listen();
+      });
+  }
+  $("typed").onsubmit = function (ev) {
+    ev.preventDefault(); var t = $("typedText").value.trim(); if (!t || S.busy || S.ended || S.closing) return;
+    $("typedText").value = ""; stopListening();
+    if (S.skipAudio) S.skipAudio();   // typing over the agent stops it, like speaking over it does
+    sendTurn({ text: t });
+  };
+
+  function tickTimer() {
+    if (!S.limits || S.ended) return;
+    var left = Math.max(0, S.limits.seconds_left - Math.round((Date.now() - S.limitAt) / 1000));
+    $("timer").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
+  }
+
+  $("startBtn").onclick = function () {
+    var agent = $("agent").value; if (!agent) return;
+    problem(""); $("callNote").textContent = ""; clearEl($("chat")); $("log").textContent = "No turns yet."; S.turns = 0;
+    $("startBtn").disabled = true; setStatus("Calling...");
+    var wantMic = $("useMic").checked;
+    // the microphone permission and the first audio playback both need this click, so open the mic now
+    (wantMic ? openMic() : Promise.resolve(false)).then(function (ok) {
+      if (wantMic && !ok) $("useMic").checked = false;
+      return api("agents/" + agent + "/calls/", { method: "POST", json: { ignore_business_hours: $("ignoreHours").checked } });
+    }).then(function (res) {
+      S.callId = res.call.id; S.ended = false; S.closing = false; S.busy = true; S.limits = res.limits; S.limitAt = Date.now();
+      $("endBtn").disabled = false; show("typed", true); clearInterval(S.tick); S.tick = setInterval(tickTimer, 1000); tickTimer();
+      return handle(res, "");
+    }).catch(function (e) {
+      closeMic(); S.ended = true; S.busy = false; $("startBtn").disabled = false; setStatus("Ready"); problem(e.message);
+    });
+  };
+  $("endBtn").onclick = function () {
+    if (S.ended || !S.callId) return;
+    S.closing = true; stopListening(); if (S.skipAudio) S.skipAudio();
+    api("calls/" + S.callId + "/end/", { method: "POST" })
+      .then(function () { finish({ outcome: "completed" }); })
+      .catch(function (e) { problem(e.message); finish({ outcome: "completed" }); });
+  };
+  window.addEventListener("beforeunload", function () { if (!S.ended && S.callId) { try { fetch(API + "calls/" + S.callId + "/end/", { method: "POST", keepalive: true, headers: { "Authorization": "Bearer " + S.token, "X-Organization": S.org } }); } catch (e) {} } });
+  $("startBtn").disabled = true;
+})();
+</script>
+</body>
+</html>
