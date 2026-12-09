@@ -87,8 +87,30 @@ TEMPLATES = [
     },
 ]
 
+from urllib.parse import parse_qs, unquote, urlparse
+
+
+def _database_from_url(url: str) -> dict:
+    parsed = urlparse(url)
+    options = {k: v[0] for k, v in parse_qs(parsed.query).items() if v}
+    cfg = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(parsed.path.lstrip("/")),
+        "USER": unquote(parsed.username or ""),
+        "PASSWORD": unquote(parsed.password or ""),
+        "HOST": parsed.hostname or "localhost",
+        "PORT": str(parsed.port or 5432),
+    }
+    if options:
+        cfg["OPTIONS"] = options
+    return cfg
+
+
+_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DATABASES = {
-    "default": {
+    "default": _database_from_url(_DATABASE_URL)
+    if _DATABASE_URL
+    else {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.getenv("POSTGRES_DB", "aiplatform"),
         "USER": os.getenv("POSTGRES_USER", "aiplatform"),
