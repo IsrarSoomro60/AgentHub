@@ -256,6 +256,7 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)  # port 465 style; turn EMAIL_USE_TLS off when using it
 EMAIL_TIMEOUT = env_int("EMAIL_TIMEOUT", 10)  # a dead mail server must not hang a request
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()  # optional HTTPS email API (works on hosts that block SMTP ports)
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
 # --- AI providers: keys come from env, which feeds the provider layer (Phase 5) ---

@@ -1,5 +1,7 @@
 import logging
+from email.utils import parseaddr
 
+import requests
 from django.conf import settings
 from django.core.mail import send_mail
 
@@ -8,11 +10,38 @@ from .tokens import frontend_link, make_email_verification_token, make_password_
 logger = logging.getLogger(__name__)
 
 
+def _send_via_brevo(recipient: str, subject: str, message: str) -> None:
+    name, addr = parseaddr(settings.DEFAULT_FROM_EMAIL)
+    sender = {"email": addr or settings.DEFAULT_FROM_EMAIL}
+    if name:
+        sender["name"] = name
+    resp = requests.post(
+        "https://api.brevo.com/v3/smtp/email",
+        headers={
+            "api-key": settings.BREVO_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        json={
+            "sender": sender,
+            "to": [{"email": recipient}],
+            "subject": subject,
+            "textContent": message,
+        },
+        timeout=settings.EMAIL_TIMEOUT,
+    )
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Brevo API error {resp.status_code}: {resp.text[:200]}")
+
+
 def _send(kind, user, subject, message) -> bool:
     """Send one email. A dead mail server must never break signup or leak which addresses exist, so failure is
     logged (with the user id, not the address) and reported as False; the person can ask for another email."""
     try:
-        send_mail(subject=subject, message=message, from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=[user.email])
+        if getattr(settings, "BREVO_API_KEY", ""):
+            _send_via_brevo(user.email, subject, message)
+        else:
+            send_mail(subject=subject, message=message, from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=[user.email])
         return True
     except Exception:
         logger.exception("Could not send the %s email (user %s)", kind, user.pk)
