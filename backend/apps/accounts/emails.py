@@ -34,11 +34,33 @@ def _send_via_brevo(recipient: str, subject: str, message: str) -> None:
         raise RuntimeError(f"Brevo API error {resp.status_code}: {resp.text[:200]}")
 
 
+def _send_via_webhook(recipient: str, subject: str, message: str) -> None:
+    payload = {"to": recipient, "subject": subject, "message": message}
+    if getattr(settings, "EMAIL_WEBHOOK_SECRET", ""):
+        payload["secret"] = settings.EMAIL_WEBHOOK_SECRET
+    resp = requests.post(
+        settings.EMAIL_WEBHOOK_URL,
+        json=payload,
+        timeout=max(settings.EMAIL_TIMEOUT, 15),
+        allow_redirects=True,
+    )
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Email webhook error {resp.status_code}: {resp.text[:200]}")
+    try:
+        data = resp.json()
+    except ValueError:
+        raise RuntimeError(f"Email webhook returned non-JSON ({resp.status_code}): {resp.text[:200]}")
+    if not data.get("ok"):
+        raise RuntimeError(f"Email webhook rejected request: {data.get('error', 'unknown error')}")
+
+
 def _send(kind, user, subject, message) -> bool:
     """Send one email. A dead mail server must never break signup or leak which addresses exist, so failure is
     logged (with the user id, not the address) and reported as False; the person can ask for another email."""
     try:
-        if getattr(settings, "BREVO_API_KEY", ""):
+        if getattr(settings, "EMAIL_WEBHOOK_URL", ""):
+            _send_via_webhook(user.email, subject, message)
+        elif getattr(settings, "BREVO_API_KEY", ""):
             _send_via_brevo(user.email, subject, message)
         else:
             send_mail(subject=subject, message=message, from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=[user.email])
